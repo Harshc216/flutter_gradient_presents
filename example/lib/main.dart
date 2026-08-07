@@ -50,6 +50,169 @@ class _ShowcaseHomeState extends State<ShowcaseHome> {
   // A default preset used for interactive customization
   GradientPreset _selectedCustomPreset = PurpleGradients.galaxy;
 
+  bool _isCustomizerExpanded = true;
+  int _selectedColorIndex = 0;
+  late List<Color> _customColors;
+
+  final List<Color> _rainbowPalette = const [
+    Color(0xffe53935), // Red
+    Color(0xffd81b60), // Pink
+    Color(0xff8e24aa), // Purple
+    Color(0xff5e35b1), // Deep Purple
+    Color(0xff3949ab), // Indigo
+    Color(0xff1e88e5), // Blue
+    Color(0xff039be5), // Light Blue
+    Color(0xff00acc1), // Cyan
+    Color(0xff00897b), // Teal
+    Color(0xff43a047), // Green
+    Color(0xff7cb342), // Light Green
+    Color(0xffc0ca33), // Lime
+    Color(0xfffdd835), // Yellow
+    Color(0xffffb300), // Amber
+    Color(0xfffb8c00), // Orange
+    Color(0xfff4511e), // Deep Orange
+    Color(0xff9e9e9e), // Grey
+    Color(0xff212121), // Dark Grey
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _customColors = List.from(_selectedCustomPreset.colors);
+    if (_customColors.length < 2) {
+      if (_customColors.isEmpty) {
+        _customColors = [const Color(0xff654ea3), const Color(0xffeaafc8)];
+      } else {
+        _customColors.add(_customColors.first);
+      }
+    }
+  }
+
+  GradientPreset get _activePreset {
+    return GradientPreset(
+      name: _selectedCustomPreset.name,
+      colors: _customColors,
+      begin: _selectedCustomPreset.begin,
+      end: _selectedCustomPreset.end,
+    );
+  }
+
+  Widget _buildColorSlot(int index, String label) {
+    final isSelected = _selectedColorIndex == index;
+    final color = _customColors[index];
+    // ignore: deprecated_member_use
+    final hex = '#${color.value.toRadixString(16).substring(2).toUpperCase()}';
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedColorIndex = index;
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xfff0edf7) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? const Color(0xff654ea3) : Colors.grey[200]!,
+            width: 1.5,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    // ignore: deprecated_member_use
+                    color: color.withOpacity(0.4),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.grey[600],
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  hex,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'monospace',
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPaletteColor(Color color) {
+    final isCurrent = _customColors[_selectedColorIndex] == color;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _customColors[_selectedColorIndex] = color;
+          _selectedCustomPreset = GradientPreset(
+            name: 'Custom',
+            colors: List.from(_customColors),
+            begin: _selectedCustomPreset.begin,
+            end: _selectedCustomPreset.end,
+          );
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: isCurrent ? const Color(0xff654ea3) : Colors.white,
+            width: isCurrent ? 3 : 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              // ignore: deprecated_member_use
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: isCurrent
+            ? const Icon(
+                Icons.check,
+                color: Colors.white,
+                size: 16,
+              )
+            : null,
+      ),
+    );
+  }
+
   void _showToast(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -233,9 +396,18 @@ GradientButton(
                 onPressed: () {
                   setState(() {
                     _selectedCustomPreset = preset;
+                    _customColors = List.from(preset.colors);
+                    if (_customColors.length < 2) {
+                      if (_customColors.isEmpty) {
+                        _customColors = [const Color(0xff654ea3), const Color(0xffeaafc8)];
+                      } else {
+                        _customColors.add(_customColors.first);
+                      }
+                    }
+                    _currentIndex = 0;
                   });
                   Navigator.pop(context);
-                  _showToast('Preset applied to Customizer!');
+                  _showToast('Preset applied to Sandbox!');
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xff654ea3),
@@ -319,7 +491,7 @@ GradientButton(
         children: [
           // Welcome / Hero Banner using GradientContainer
           GradientContainer(
-            preset: _selectedCustomPreset,
+            preset: _activePreset,
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
             borderRadius: BorderRadius.circular(20),
@@ -327,7 +499,7 @@ GradientButton(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Active Preset: ${_selectedCustomPreset.name}',
+                  'Active Preset: ${_activePreset.name}',
                   style: const TextStyle(
                     color: Colors.white70,
                     fontWeight: FontWeight.w600,
@@ -390,7 +562,7 @@ GradientButton(
                       Text('${_buttonRadius.toInt()} px'),
                     ],
                   ),
-                  Slider(
+                   Slider(
                     value: _buttonRadius,
                     min: 0,
                     max: 40,
@@ -400,48 +572,6 @@ GradientButton(
                         _buttonRadius = val;
                       });
                     },
-                  ),
-                  const Divider(),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Preset Sandbox Color Palette:',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: _selectedCustomPreset.colors.map((color) {
-                      // ignore: deprecated_member_use
-                      final hex =
-                          '#${color.value.toRadixString(16).substring(2).toUpperCase()}';
-                      return Container(
-                        margin: const EdgeInsets.only(right: 12),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 20,
-                              height: 20,
-                              decoration: BoxDecoration(
-                                color: color,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.black12),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              hex,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontFamily: 'monospace',
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
                   ),
                 ],
               ),
@@ -466,7 +596,7 @@ GradientButton(
           const SizedBox(height: 12),
           Center(
             child: GradientButton(
-              preset: _selectedCustomPreset,
+              preset: _activePreset,
               text: 'Pressed $_buttonClickCount Times',
               borderRadius: _buttonRadius,
               onPressed: () {
@@ -494,10 +624,10 @@ GradientButton(
           ),
           const SizedBox(height: 12),
           GradientCard(
-            preset: _selectedCustomPreset,
+            preset: _activePreset,
             title: 'Welcome Card',
             subtitle:
-                'This is a premium card subtitle using ${_selectedCustomPreset.name}.',
+                'This is a premium card subtitle using ${_activePreset.name}.',
             onTap: () {
               _showToast('Tapped on GradientCard!');
             },
@@ -520,7 +650,7 @@ GradientButton(
           ),
           const SizedBox(height: 12),
           GradientContainer(
-            preset: _selectedCustomPreset,
+            preset: _activePreset,
             padding: const EdgeInsets.all(20),
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(_buttonRadius),
@@ -556,6 +686,113 @@ GradientButton(
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Dynamic Color Customizer header card
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Card(
+            color: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: Colors.grey[200]!),
+            ),
+            child: Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                initiallyExpanded: _isCustomizerExpanded,
+                onExpansionChanged: (expanded) {
+                  setState(() {
+                    _isCustomizerExpanded = expanded;
+                  });
+                },
+                title: const Row(
+                  children: [
+                    Icon(Icons.tune, color: Color(0xff654ea3)),
+                    SizedBox(width: 8),
+                    Text(
+                      'Dynamic Color Customizer',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: Color(0xff232526),
+                      ),
+                    ),
+                  ],
+                ),
+                subtitle: const Text(
+                  'Fine-tune colors before applying to Sandbox',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Divider(),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            _buildColorSlot(0, 'Start Color'),
+                            const Icon(Icons.arrow_forward, color: Colors.grey, size: 20),
+                            _buildColorSlot(1, 'End Color'),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Rainbow Palette:',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: _rainbowPalette
+                              .map((color) => _buildPaletteColor(color))
+                              .toList(),
+                        ),
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                // Apply the custom colors as the active custom preset
+                                _selectedCustomPreset = GradientPreset(
+                                  name: 'Custom',
+                                  colors: List.from(_customColors),
+                                  begin: _selectedCustomPreset.begin,
+                                  end: _selectedCustomPreset.end,
+                                );
+                                _currentIndex = 0; // Switch to Sandbox tab
+                              });
+                              _showToast('Custom colors applied to Sandbox!');
+                            },
+                            icon: const Icon(Icons.check_circle_outline, size: 18),
+                            label: const Text('Apply Custom Colors to Sandbox'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xff654ea3),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
         // Horizontal Scroll Category selector
         Container(
           height: 60,
