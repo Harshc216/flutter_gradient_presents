@@ -1,0 +1,1 @@
+Place the preview GIF file named 'gradient_presets.gif' in this folder.
